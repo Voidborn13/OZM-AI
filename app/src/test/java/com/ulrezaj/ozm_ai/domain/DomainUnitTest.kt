@@ -19,43 +19,102 @@ class DomainUnitTest {
     }
 
     @Test
-    fun testImagePreprocessor() {
-        val pixels = FloatArray(28 * 28) { 0f }
-        for (y in 10..15) {
-            for (x in 10..15) {
-                pixels[y * 28 + x] = 1.0f
-            }
-        }
-        val image = GrayImage(28, 28, pixels)
+    fun testEmptyImageProcessing() {
+        val image = GrayImage(28, 28, FloatArray(28 * 28) { 0f })
         val preprocessor = ImagePreprocessor()
         val processed = preprocessor.process(image)
+        val extractor = FeatureExtractor()
+        val features = extractor.extract(processed)
 
         assertEquals(28, processed.width)
         assertEquals(28, processed.height)
+        assertEquals(49, features.size)
+        for (f in features) {
+            assertEquals(0f, f, 0.001f)
+        }
     }
 
     @Test
-    fun testFeatureExtractor() {
-        val pixels = FloatArray(28 * 28) { 0.1f }
-        val image = GrayImage(28, 28, pixels)
+    fun testExactly49Features() {
+        val image = GrayImage(28, 28, FloatArray(28 * 28) { 0.5f })
         val extractor = FeatureExtractor()
         val features = extractor.extract(image)
 
         assertEquals(49, features.size)
-        assertEquals(0.1f, features[0], 0.001f)
+        for (f in features) {
+            assertEquals(0.5f, f, 0.001f)
+        }
     }
 
     @Test
-    fun testNeuralNetworkForwardAndTrain() {
-        val nn = NeuralNetwork(inputSize = 49, hiddenSize = 16, outputSize = 10)
-        val inputs = FloatArray(49) { 0.2f }
-        
-        val output = nn.predict(inputs)
-        assertEquals(10, output.size)
-        val sum = output.sum()
-        assertEquals(1.0f, sum, 0.01f)
+    fun testDigitPositionInvariance() {
+        val pixels1 = FloatArray(28 * 28) { 0f }
+        for (y in 2..7) {
+            for (x in 2..7) {
+                pixels1[y * 28 + x] = 1.0f
+            }
+        }
+        val image1 = GrayImage(28, 28, pixels1)
 
-        val loss = nn.trainSample(inputs, 3, 0.01f)
-        assertTrue(loss > 0f)
+        val pixels2 = FloatArray(28 * 28) { 0f }
+        for (y in 20..25) {
+            for (x in 20..25) {
+                pixels2[y * 28 + x] = 1.0f
+            }
+        }
+        val image2 = GrayImage(28, 28, pixels2)
+
+        val preprocessor = ImagePreprocessor()
+        val processed1 = preprocessor.process(image1)
+        val processed2 = preprocessor.process(image2)
+
+        val extractor = FeatureExtractor()
+        val features1 = extractor.extract(processed1)
+        val features2 = extractor.extract(processed2)
+
+        assertEquals(49, features1.size)
+        assertEquals(49, features2.size)
+
+        for (i in features1.indices) {
+            assertEquals(features1[i], features2[i], 0.05f)
+        }
+    }
+
+    @Test
+    fun testSoftmaxProbabilitiesSumTo1() {
+        val nn = NeuralNetwork()
+        val inputs = FloatArray(49) { (it % 7) * 0.1f }
+        val probs = nn.predict(inputs)
+
+        assertEquals(10, probs.size)
+        val sum = probs.sum()
+        assertEquals(1.0f, sum, 0.001f)
+        for (p in probs) {
+            assertTrue(p in 0f..1f)
+        }
+    }
+
+    @Test
+    fun testNeuralNetworkTrainingOnSmallDataset() {
+        val nn = NeuralNetwork(inputSize = 49, hiddenSize = 16, outputSize = 10)
+        
+        val sample1Inputs = FloatArray(49) { 0.1f }
+        val sample1Label = 2
+
+        val sample2Inputs = FloatArray(49) { 0.8f }
+        val sample2Label = 7
+
+        val initialLoss1 = nn.trainSample(sample1Inputs, sample1Label, 0.05f)
+        val initialLoss2 = nn.trainSample(sample2Inputs, sample2Label, 0.05f)
+
+        var finalLoss1 = initialLoss1
+        var finalLoss2 = initialLoss2
+        repeat(50) {
+            finalLoss1 = nn.trainSample(sample1Inputs, sample1Label, 0.05f)
+            finalLoss2 = nn.trainSample(sample2Inputs, sample2Label, 0.05f)
+        }
+
+        assertTrue(finalLoss1 < initialLoss1)
+        assertTrue(finalLoss2 < initialLoss2)
     }
 }
