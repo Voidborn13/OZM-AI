@@ -333,7 +333,7 @@ fun RecognitionScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Прев'ю мережі (28x28 + сітка 7x7):", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Прев'ю мережі (сітка 14x14):", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(4.dp))
                             PreprocessedPreviewView(grayImage = uiState.preprocessedImage ?: uiState.grayImage)
                         }

@@ -45,7 +45,7 @@ fun PreprocessedPreviewView(
                     }
                 }
 
-                val gridSize = 7
+                val gridSize = 14
                 val stepX = size.width / gridSize
                 val stepY = size.height / gridSize
 

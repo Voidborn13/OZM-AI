@@ -5,28 +5,31 @@ import com.ulrezaj.ozm_ai.domain.model.GrayImage
 class FeatureExtractor {
 
     /**
-     * Extracts 49 features from a 28x28 image using a 7x7 grid.
-     * Each cell in the 7x7 grid is 4x4 pixels.
-     * Returns a FloatArray of size 49 containing the average intensity of each cell.
+     * Extracts 196 features from an image using a 14x14 grid.
+     * Returns a FloatArray of size 196 containing the average intensity of each cell.
      */
     fun extract(image: GrayImage): FloatArray {
-        val gridSize = 7
-        val cellSize = 4
+        val gridSize = 14
         val features = FloatArray(gridSize * gridSize)
 
         var featureIndex = 0
         for (gy in 0 until gridSize) {
-            for (gx in 0 until gridSize) {
-                var sum = 0f
-                val startX = gx * cellSize
-                val startY = gy * cellSize
+            val srcYMin = (gy * image.height) / gridSize
+            val srcYMax = maxOf(srcYMin, ((gy + 1) * image.height - 1) / gridSize)
 
-                for (y in 0 until cellSize) {
-                    for (x in 0 until cellSize) {
-                        sum += image[startX + x, startY + y]
+            for (gx in 0 until gridSize) {
+                val srcXMin = (gx * image.width) / gridSize
+                val srcXMax = maxOf(srcXMin, ((gx + 1) * image.width - 1) / gridSize)
+
+                var sum = 0f
+                var count = 0
+                for (y in srcYMin..srcYMax) {
+                    for (x in srcXMin..srcXMax) {
+                        sum += image[x, y]
+                        count++
                     }
                 }
-                features[featureIndex++] = sum / (cellSize * cellSize)
+                features[featureIndex++] = if (count > 0) sum / count else 0f
             }
         }
 

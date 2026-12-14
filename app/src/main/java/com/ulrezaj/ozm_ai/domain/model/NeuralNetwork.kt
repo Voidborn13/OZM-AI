@@ -4,7 +4,7 @@ import kotlin.math.exp
 import kotlin.random.Random
 
 class NeuralNetwork(
-    val inputSize: Int = 49,
+    val inputSize: Int = 196,
     val hiddenSize: Int = 64,
     val outputSize: Int = 10
 ) {
