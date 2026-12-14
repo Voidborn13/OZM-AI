@@ -1,6 +1,7 @@
 package com.ulrezaj.ozm_ai.domain.model
 
 import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 class NeuralNetwork(
@@ -8,13 +9,15 @@ class NeuralNetwork(
     val hiddenSize: Int = 64,
     val outputSize: Int = 10
 ) {
+    private val limitHidden = sqrt(6f / (inputSize + hiddenSize))
     val weightsHidden: Array<FloatArray> = Array(hiddenSize) {
-        FloatArray(inputSize) { (Random.nextFloat() - 0.5f) * 2f * kotlin.math.sqrt(2f / inputSize) }
+        FloatArray(inputSize) { (Random.nextFloat() * 2f - 1f) * limitHidden }
     }
     val biasesHidden: FloatArray = FloatArray(hiddenSize) { 0f }
 
+    private val limitOutput = sqrt(6f / (hiddenSize + outputSize))
     val weightsOutput: Array<FloatArray> = Array(outputSize) {
-        FloatArray(hiddenSize) { (Random.nextFloat() - 0.5f) * 2f * kotlin.math.sqrt(2f / hiddenSize) }
+        FloatArray(hiddenSize) { (Random.nextFloat() * 2f - 1f) * limitOutput }
     }
     val biasesOutput: FloatArray = FloatArray(outputSize) { 0f }
 

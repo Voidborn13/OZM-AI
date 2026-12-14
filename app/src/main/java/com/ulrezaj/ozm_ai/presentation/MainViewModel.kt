@@ -213,8 +213,15 @@ class MainViewModel(
                         _uiState.update { it.copy(isTraining = false, errorMessage = "Помилка навчання: ${e.localizedMessage}") }
                     }
                     .collect { progress ->
-                        _uiState.update { it.copy(trainingProgress = progress, isNetworkTrained = true) }
-                        if (progress.epoch > lastEpoch && progress.epoch <= state.epochs) {
+                        _uiState.update {
+                            it.copy(
+                                trainingProgress = progress,
+                                isNetworkTrained = true,
+                                testAccuracy = progress.finalTestAccuracy ?: it.testAccuracy,
+                                confusionMatrix = progress.confusionMatrix ?: it.confusionMatrix
+                            )
+                        }
+                        if (progress.epoch > lastEpoch && progress.epoch <= state.epochs && progress.stage == com.ulrezaj.ozm_ai.domain.model.TrainingStage.TRAINING) {
                             lastEpoch = progress.epoch
                             lossList.add(progress.loss)
                             accList.add(progress.accuracy)
@@ -227,23 +234,9 @@ class MainViewModel(
                         }
                     }
 
-                val testDataset = digitRepository.loadTestDataset()
-                val confusionMatrix = com.ulrezaj.ozm_ai.domain.model.ConfusionMatrix()
-                var correct = 0
-                for (sample in testDataset) {
-                    val recognition = recognizeDigitUseCase(sample.image)
-                    confusionMatrix.add(sample.label, recognition.digit)
-                    if (recognition.digit == sample.label) {
-                        correct++
-                    }
-                }
-                val accuracy = if (testDataset.isNotEmpty()) correct.toFloat() / testDataset.size else 0f
-
                 _uiState.update {
                     it.copy(
                         isTraining = false,
-                        testAccuracy = accuracy,
-                        confusionMatrix = confusionMatrix,
                         successMessage = "Навчання успішно завершено!",
                         isNetworkTrained = true
                     )

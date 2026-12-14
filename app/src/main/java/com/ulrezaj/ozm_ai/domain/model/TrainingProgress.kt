@@ -10,7 +10,9 @@ data class TrainingProgress(
     val loss: Float,
     val accuracy: Float,
     val elapsedTimeMs: Long,
-    val etaSeconds: Long
+    val etaSeconds: Long,
+    val confusionMatrix: ConfusionMatrix? = null,
+    val finalTestAccuracy: Float? = null
 )
 
 enum class TrainingStage(val titleUk: String) {

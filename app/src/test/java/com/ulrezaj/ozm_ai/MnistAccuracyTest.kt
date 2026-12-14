@@ -22,7 +22,22 @@ class MnistAccuracyTest {
         error("Asset file $name not found in search paths")
     }
 
-    private data class TestSample(val features: FloatArray, val label: Int)
+    private class TestSample(val features: FloatArray, val label: Int) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (javaClass != other?.javaClass) return false
+            other as TestSample
+            if (!features.contentEquals(other.features)) return false
+            if (label != other.label) return false
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = features.contentHashCode()
+            result = 31 * result + label
+            return result
+        }
+    }
 
     @Test
     fun testMnistAccuracyAbove85Percent() {
@@ -47,7 +62,7 @@ class MnistAccuracyTest {
         val trainSamples = ArrayList<TestSample>(trainSamplesToLoad)
         val pixelBuffer = ByteArray(rows * cols)
 
-        for (i in 0 until trainSamplesToLoad) {
+        repeat(trainSamplesToLoad) {
             trainImagesDis.readFully(pixelBuffer)
             val label = trainLabelsDis.readByte().toInt() and 0xFF
             val pixels = FloatArray(rows * cols) { p -> (pixelBuffer[p].toInt() and 0xFF) / 255f }
@@ -76,7 +91,7 @@ class MnistAccuracyTest {
         val testSamplesToLoad = minOf(2000, numTestImages)
         val testSamples = ArrayList<TestSample>(testSamplesToLoad)
 
-        for (i in 0 until testSamplesToLoad) {
+        repeat(testSamplesToLoad) {
             testImagesDis.readFully(pixelBuffer)
             val label = testLabelsDis.readByte().toInt() and 0xFF
             val pixels = FloatArray(rows * cols) { p -> (pixelBuffer[p].toInt() and 0xFF) / 255f }
@@ -92,7 +107,7 @@ class MnistAccuracyTest {
         val nn = NeuralNetwork(inputSize = sampleFeatureSize, hiddenSize = 64, outputSize = 10)
         val learningRate = 0.1f
 
-        for (epoch in 1..5) {
+        repeat(5) {
             val shuffled = trainSamples.shuffled()
             for (sample in shuffled) {
                 nn.trainSample(sample.features, sample.label, learningRate)

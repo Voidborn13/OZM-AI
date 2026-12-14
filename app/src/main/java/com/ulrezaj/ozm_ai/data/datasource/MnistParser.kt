@@ -2,14 +2,12 @@ package com.ulrezaj.ozm_ai.data.datasource
 
 import android.content.Context
 import com.ulrezaj.ozm_ai.domain.model.GrayImage
-import com.ulrezaj.ozm_ai.domain.processor.ImagePreprocessor
 import com.ulrezaj.ozm_ai.domain.repository.TrainingSample
 import java.io.DataInputStream
 import java.io.InputStream
 
 class MnistParser(
-    private val context: Context,
-    private val preprocessor: ImagePreprocessor = ImagePreprocessor()
+    private val context: Context
 ) {
 
     fun loadTrainDataset(maxSamples: Int = 10000): List<TrainingSample> {
@@ -27,14 +25,12 @@ class MnistParser(
         val imageDis = DataInputStream(imageStream)
         val labelDis = DataInputStream(labelStream)
 
-        // Read images header
-        imageDis.readInt() // magic
+        imageDis.readInt()
         val numImages = imageDis.readInt()
         val rows = imageDis.readInt()
         val cols = imageDis.readInt()
 
-        // Read labels header
-        labelDis.readInt() // magic
+        labelDis.readInt()
         val numLabels = labelDis.readInt()
 
         require(numImages == numLabels) { "Number of images and labels must match" }
@@ -45,7 +41,7 @@ class MnistParser(
         val imageSize = rows * cols
         val pixelBuffer = ByteArray(imageSize)
 
-        for (i in 0 until samplesToLoad) {
+        repeat(samplesToLoad) {
             imageDis.readFully(pixelBuffer)
             val label = labelDis.readByte().toInt() and 0xFF
 
@@ -55,9 +51,7 @@ class MnistParser(
             }
 
             val rawImage = GrayImage(cols, rows, pixels)
-            val preprocessedImage = preprocessor.process(rawImage)
-
-            samples.add(TrainingSample(preprocessedImage, label))
+            samples.add(TrainingSample(rawImage, label))
         }
 
         imageDis.close()

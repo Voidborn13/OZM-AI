@@ -41,16 +41,19 @@ class TrainNetworkUseCase(
             val features = featureExtractor.extract(preprocessed)
             processedSamples.add(Pair(features, sample.label))
 
-            if (idx % 200 == 0) {
-                val prepProgress = 5f + (idx.toFloat() / totalSamples) * 10f
+            if (idx % 200 == 0 || idx == totalSamples - 1) {
+                val prepProgress = 5f + ((idx + 1).toFloat() / totalSamples) * 10f
                 val elapsed = System.currentTimeMillis() - startTime
-                emit(TrainingProgress(TrainingStage.PREPARING_FEATURES, 0, epochs, idx, totalSamples, prepProgress, 0f, 0f, elapsed, 0))
+                emit(TrainingProgress(TrainingStage.PREPARING_FEATURES, 0, epochs, idx + 1, totalSamples, prepProgress, 0f, 0f, elapsed, 0))
             }
         }
 
-        val network = repository.loadNetwork() ?: NeuralNetwork()
+        val inputFeatureSize = if (processedSamples.isNotEmpty()) processedSamples[0].first.size else 196
+        val network = NeuralNetwork(inputSize = inputFeatureSize, hiddenSize = 64, outputSize = 10)
         val totalSteps = epochs * totalSamples
         var completedSteps = 0
+
+        val trainingStartTime = System.currentTimeMillis()
 
         for (epoch in 1..epochs) {
             currentCoroutineContext().ensureActive()
@@ -79,27 +82,30 @@ class TrainNetworkUseCase(
 
                 completedSteps++
                 if (stepInEpoch % 100 == 0 || stepInEpoch == shuffled.size - 1) {
-                    val overallProgress = 15f + (completedSteps.toFloat() / totalSteps) * 70f
+                    val overallProgress = 15f + (completedSteps.toFloat() / totalSteps) * 75f
                     val avgLoss = totalLoss / (stepInEpoch + 1)
                     val accuracy = correctCount.toFloat() / (stepInEpoch + 1)
 
                     val elapsed = System.currentTimeMillis() - startTime
-                    val progressFraction = overallProgress / 100f
-                    val etaSeconds = if (progressFraction > 0.01f) {
-                        (((elapsed / progressFraction) - elapsed) / 1000).toLong()
-                    } else 0L
+                    val trainingElapsed = System.currentTimeMillis() - trainingStartTime
+                    val msPerStep = trainingElapsed.toDouble() / completedSteps
+                    val remainingSteps = totalSteps - completedSteps
+                    val etaSeconds = maxOf(0L, ((remainingSteps * msPerStep + 2000) / 1000).toLong())
 
                     emit(TrainingProgress(TrainingStage.TRAINING, epoch, epochs, stepInEpoch + 1, totalSamples, overallProgress, avgLoss, accuracy, elapsed, etaSeconds))
                 }
             }
         }
 
-        emit(TrainingProgress(TrainingStage.EVALUATING, epochs, epochs, totalSamples, totalSamples, 90f, 0f, 0f, System.currentTimeMillis() - startTime, 5))
+        val evalStartTime = System.currentTimeMillis()
+        emit(TrainingProgress(TrainingStage.EVALUATING, epochs, epochs, 0, 2000, 90f, 0f, 0f, System.currentTimeMillis() - startTime, 2))
         currentCoroutineContext().ensureActive()
 
         val testDataset = repository.loadTestDataset()
+        val totalTestSamples = testDataset.size
         val confusionMatrix = ConfusionMatrix()
         var testCorrect = 0
+
         for ((idx, sample) in testDataset.withIndex()) {
             currentCoroutineContext().ensureActive()
             val preprocessed = preprocessor.process(sample.image)
@@ -118,16 +124,37 @@ class TrainNetworkUseCase(
                 testCorrect++
             }
 
-            if (idx % 200 == 0) {
-                val evalProgress = 90f + (idx.toFloat() / testDataset.size) * 10f
-                emit(TrainingProgress(TrainingStage.EVALUATING, epochs, epochs, idx, testDataset.size, evalProgress, 0f, testCorrect.toFloat() / (idx + 1), System.currentTimeMillis() - startTime, 1))
+            if (idx % 100 == 0 || idx == totalTestSamples - 1) {
+                val evalProgress = 90f + ((idx + 1).toFloat() / totalTestSamples) * 10f
+                val evalElapsed = System.currentTimeMillis() - evalStartTime
+                val msPerStep = evalElapsed.toDouble() / (idx + 1)
+                val remainingEvalSteps = totalTestSamples - (idx + 1)
+                val etaSeconds = maxOf(0L, ((remainingEvalSteps * msPerStep) / 1000).toLong())
+
+                val currentTestAcc = testCorrect.toFloat() / (idx + 1)
+                emit(TrainingProgress(TrainingStage.EVALUATING, epochs, epochs, idx + 1, totalTestSamples, evalProgress, 0f, currentTestAcc, System.currentTimeMillis() - startTime, etaSeconds))
             }
         }
 
         repository.saveNetwork(network)
-        val finalAccuracy = if (testDataset.isNotEmpty()) testCorrect.toFloat() / testDataset.size else 0f
+        val finalAccuracy = if (totalTestSamples > 0) testCorrect.toFloat() / totalTestSamples else 0f
         val totalElapsed = System.currentTimeMillis() - startTime
 
-        emit(TrainingProgress(TrainingStage.EVALUATING, epochs, epochs, testDataset.size, testDataset.size, 100f, 0f, finalAccuracy, totalElapsed, 0))
+        emit(
+            TrainingProgress(
+                stage = TrainingStage.EVALUATING,
+                epoch = epochs,
+                totalEpochs = epochs,
+                sampleIndex = totalTestSamples,
+                totalSamples = totalTestSamples,
+                progressPercent = 100f,
+                loss = 0f,
+                accuracy = finalAccuracy,
+                elapsedTimeMs = totalElapsed,
+                etaSeconds = 0,
+                confusionMatrix = confusionMatrix,
+                finalTestAccuracy = finalAccuracy
+            )
+        )
     }
 }
