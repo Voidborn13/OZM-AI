@@ -20,7 +20,8 @@ class TrainNetworkUseCase(
     operator fun invoke(
         epochs: Int = 30,
         sampleSize: Int = 10000,
-        learningRate: Float = 0.01f
+        learningRate: Float = 0.01f,
+        fromScratch: Boolean = true
     ): Flow<TrainingProgress> = flow {
         val startTime = System.currentTimeMillis()
 
@@ -49,7 +50,12 @@ class TrainNetworkUseCase(
         }
 
         val inputFeatureSize = if (processedSamples.isNotEmpty()) processedSamples[0].first.size else 196
-        val network = NeuralNetwork(inputSize = inputFeatureSize, hiddenSize = 64, outputSize = 10)
+        val network = if (fromScratch) {
+            NeuralNetwork(inputSize = inputFeatureSize, hiddenSize = 64, outputSize = 10)
+        } else {
+            repository.loadNetwork() ?: NeuralNetwork(inputSize = inputFeatureSize, hiddenSize = 64, outputSize = 10)
+        }
+
         val totalSteps = epochs * totalSamples
         var completedSteps = 0
 

@@ -26,6 +26,7 @@ data class MainUiState(
     val epochs: Int = 30,
     val sampleSize: Int = 10000,
     val learningRate: Float = 0.1f,
+    val trainFromScratch: Boolean = true,
     val isTraining: Boolean = false,
     val trainingProgress: TrainingProgress? = null,
     val trainingLossHistory: List<Float> = emptyList(),

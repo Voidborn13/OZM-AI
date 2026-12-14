@@ -421,6 +421,35 @@ fun TrainingScreen(
             ) {
                 Text("Параметри навчання", fontWeight = FontWeight.Bold, fontSize = 18.sp)
 
+                Text("Режим навчання:", fontWeight = FontWeight.SemiBold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = uiState.trainFromScratch,
+                            onClick = { viewModel.setTrainFromScratch(true) },
+                            enabled = !uiState.isTraining
+                        )
+                        Text("З нуля")
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = !uiState.trainFromScratch,
+                            onClick = { viewModel.setTrainFromScratch(false) },
+                            enabled = !uiState.isTraining && uiState.isNetworkTrained
+                        )
+                        Text("Донавчити існуючу")
+                    }
+                }
+
                 OutlinedTextField(
                     value = epochsInput,
                     onValueChange = {

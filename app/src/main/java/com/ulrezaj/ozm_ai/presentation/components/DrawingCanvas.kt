@@ -57,7 +57,7 @@ fun DrawingCanvas(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val strokeStyle = Stroke(
-                width = size.width * 0.08f,
+                width = size.width * 0.05f,
                 cap = StrokeCap.Round,
                 join = StrokeJoin.Round
             )

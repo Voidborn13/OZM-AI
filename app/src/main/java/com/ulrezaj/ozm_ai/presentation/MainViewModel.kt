@@ -134,7 +134,7 @@ class MainViewModel(
 
         val paint = android.graphics.Paint().apply {
             color = android.graphics.Color.WHITE
-            strokeWidth = canvasSize * 0.08f
+            strokeWidth = canvasSize * 0.05f
             style = android.graphics.Paint.Style.STROKE
             strokeCap = android.graphics.Paint.Cap.ROUND
             strokeJoin = android.graphics.Paint.Join.ROUND
@@ -184,6 +184,10 @@ class MainViewModel(
         }
     }
 
+    fun setTrainFromScratch(fromScratch: Boolean) {
+        _uiState.update { it.copy(trainFromScratch = fromScratch) }
+    }
+
     fun trainNetwork() {
         val state = _uiState.value
         trainingJob?.cancel()
@@ -207,7 +211,8 @@ class MainViewModel(
                 trainNetworkUseCase(
                     epochs = state.epochs,
                     sampleSize = state.sampleSize,
-                    learningRate = state.learningRate
+                    learningRate = state.learningRate,
+                    fromScratch = state.trainFromScratch
                 )
                     .catch { e ->
                         _uiState.update { it.copy(isTraining = false, errorMessage = "Помилка навчання: ${e.localizedMessage}") }
