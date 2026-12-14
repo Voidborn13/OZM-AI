@@ -1,5 +1,6 @@
 package com.ulrezaj.ozm_ai.domain
 
+import com.ulrezaj.ozm_ai.domain.model.ConfusionMatrix
 import com.ulrezaj.ozm_ai.domain.model.GrayImage
 import com.ulrezaj.ozm_ai.domain.model.NeuralNetwork
 import com.ulrezaj.ozm_ai.domain.processor.FeatureExtractor
@@ -116,5 +117,15 @@ class DomainUnitTest {
 
         assertTrue(finalLoss1 < initialLoss1)
         assertTrue(finalLoss2 < initialLoss2)
+    }
+
+    @Test
+    fun testConfusionMatrix() {
+        val matrix = ConfusionMatrix()
+        matrix.add(2, 2)
+        matrix.add(2, 5)
+        assertEquals(1, matrix.matrix[2][2])
+        assertEquals(1, matrix.matrix[2][5])
+        assertEquals(0, matrix.matrix[0][0])
     }
 }
