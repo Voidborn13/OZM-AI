@@ -134,7 +134,7 @@ class MainViewModel(
 
         val paint = android.graphics.Paint().apply {
             color = android.graphics.Color.WHITE
-            strokeWidth = 36f
+            strokeWidth = canvasSize * 0.08f
             style = android.graphics.Paint.Style.STROKE
             strokeCap = android.graphics.Paint.Cap.ROUND
             strokeJoin = android.graphics.Paint.Join.ROUND
@@ -144,9 +144,9 @@ class MainViewModel(
         for (stroke in strokes) {
             if (stroke.size < 2) continue
             val path = android.graphics.Path()
-            path.moveTo(stroke[0].x, stroke[0].y)
+            path.moveTo(stroke[0].x * canvasSize, stroke[0].y * canvasSize)
             for (i in 1 until stroke.size) {
-                path.lineTo(stroke[i].x, stroke[i].y)
+                path.lineTo(stroke[i].x * canvasSize, stroke[i].y * canvasSize)
             }
             androidCanvas.drawPath(path, paint)
         }
